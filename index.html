@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tic-Tac-Toe — Soft Glow</title>
+  <style>
+    :root.dark {
+      --bg:#121212;
+      --panel:#1e1e1ecc;
+      --accent:#4fc3f7;
+      --accent-2:#ba68c8;
+      --x:#81c784;
+      --o:#f48fb1;
+      --grid:#333;
+      --text:#f5f5f5;
+      --muted:#aaa;
+      --win:#ffd166;
+      --glow: 0 0 12px rgba(79,195,247,.4), 0 0 24px rgba(186,104,200,.25);
+    }
+
+    :root{
+      --bg:#f7f9fc;
+      --panel:#ffffffcc;
+      --accent:#a3d5ff;
+      --accent-2:#d5a3ff;
+      --x:#7ec4a3;
+      --o:#ff9aa2;
+      --grid:#e0e6ed;
+      --text:#333;
+      --muted:#666;
+      --win:#ffd166;
+      --glow: 0 0 12px rgba(163,213,255,.4), 0 0 24px rgba(213,163,255,.25);
+    }
+    
+    
+    * { box-sizing: border-box }
+    html, body {
+        height: 100%;
+        background: linear-gradient(180deg, #f7f9fc 0%, #f0f4fa 100%);
+        color: var(--text);
+        font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        margin: 0;
+    }
+
+    html.dark, body.dark {
+        background: linear-gradient(180deg, #121212 0%, #1e1e1e 100%) !important;
+    }
+
+    .wrap {
+      min-height: 100%;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      align-items: center;
+      justify-items: center;
+      gap: 24px;
+      padding: 28px 16px;
+    }
+
+    header {
+      text-align: center;
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      box-shadow: var(--glow);
+      border-radius: 16px;
+      padding: 16px 20px;
+    }
+    header h1 {
+      margin: 0;
+      font-weight: 700;
+      font-size: clamp(22px, 4vw, 32px);
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    header p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .panel {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--panel);
+      border: 1px solid var(--accent-2);
+      box-shadow: var(--glow);
+      border-radius: 14px;
+      padding: 14px 16px;
+      min-width: 280px;
+      justify-content: space-between;
+    }
+
+    .status {
+      font-weight: 600;
+    }
+
+    button {
+      border: 1px solid var(--accent);
+      background: var(--bg);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .12s ease, box-shadow .2s ease;
+    }
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(163,213,255,.3);
+    }
+
+    .board {
+      width: min(86vw, 520px);
+      aspect-ratio: 1/1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 14px;
+      padding: 14px;
+      border-radius: 22px;
+      background: var(--panel);
+      box-shadow: var(--glow);
+      border: 1px solid var(--accent-2);
+    }
+
+    .cell {
+      display: grid;
+      place-items: center;
+      border-radius: 18px;
+      background: var(--bg);
+      border: 1px solid var(--grid);
+      color: var(--text);
+      font-size: clamp(38px, 6vw, 64px);
+      font-weight: 800;
+      user-select: none;
+      cursor: pointer;
+      transition: background .25s ease, transform .12s ease;
+    }
+    .cell:hover {
+      background: var(--bg);
+      transform: translateY(-2px);
+    }
+
+    .cell.x { color: var(--x); }
+    .cell.o { color: var(--o); }
+
+    .cell.win {
+      outline: 2px solid var(--win);
+      background: var(--bg);
+    }
+
+    footer {
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Tic‑Tac‑Toe: Soft Glow</h1>
+      <p>Two players, pastel vibes, gentle glow.</p>
+    </header>
+
+    <div class="panel" id="lobbyPanel">
+      <button id="createBtn">Create Game</button>
+      <input type="text" id="joinInput" placeholder="Enter Game ID"/>
+      <button id="joinBtn">Join Game</button>
+    </div>
+
+    <div class="panel" id="playerInfoPanel" style="display:none;">
+      <div>You are: <span id="roleText"></span></div>
+      <div id="winnerText"></div>
+    </div>
+
+    <div class="panel">
+        <div class="status" id="statusText">Your move: X</div>
+        <button id="restartBtn">Restart</button>
+        <button id="themeBtn">Toggle Theme</button>
+    </div>
+
+    <div class="panel" id="gameInfoPanel" style="display:none;">
+      <div>Game ID: <span id="gameIdText"></span></div>
+    </div>
+
+    <div id="board" class="board">
+      <div class="cell" data-idx="0"></div>
+      <div class="cell" data-idx="1"></div>
+      <div class="cell" data-idx="2"></div>
+      <div class="cell" data-idx="3"></div>
+      <div class="cell" data-idx="4"></div>
+      <div class="cell" data-idx="5"></div>
+      <div class="cell" data-idx="6"></div>
+      <div class="cell" data-idx="7"></div>
+      <div class="cell" data-idx="8"></div>
+    </div>
+
+    <footer>
+      Pastel edition — simple and soothing.
+    </footer>
+  </div>
+  <script>
+    const boardEl = document.getElementById("board");
+    const statusEl = document.getElementById("statusText");
+    const restartBtn = document.getElementById("restartBtn");
+    const themeBtn = document.getElementById("themeBtn");
+
+    let gameId = null;
+    let playerId = "player-" + Math.floor(Math.random()*10000); // простая генерация
+    let state = null;
+
+    // --- API helpers ---
+    async function apiCall(data) {
+      const res = await fetch("/game", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+      return await res.json();
+    }
+
+    // --- Game actions ---
+    async function createGame() {
+      gameId = "game-" + Math.floor(Math.random()*10000);
+      state = await apiCall({ create:true, gameId });
+      statusEl.textContent = "Game created: " + gameId;
+    }
+
+    async function joinGame(id) {
+      gameId = id;
+      state = await apiCall({ join:true, gameId, playerId });
+      renderBoard();
+      updateStatus();
+    }
+
+    async function makeMove(idx) {
+      if (!gameId) return;
+      state = await apiCall({ move: idx, gameId, playerId });
+      renderBoard();
+      updateStatus();
+      setPlayerRole(state);
+      updateWinner(state);
+    }
+
+    async function restartGame() {
+      if (!gameId) return;
+      state = await apiCall({ reset:true, gameId });
+      renderBoard();
+      updateStatus();
+    }
+
+    // --- Rendering ---
+    function renderBoard() {
+      document.querySelectorAll(".cell").forEach((cell, idx) => {
+        cell.textContent = state.board[idx] || "";
+        cell.className = "cell";
+        if (state.board[idx] === "X") cell.classList.add("x");
+        if (state.board[idx] === "O") cell.classList.add("o");
+      });
+    }
+
+    function updateStatus() {
+      if (state.gameOver) {
+        statusEl.textContent = "Game Over!";
+      } else {
+        const turn = state.xTurn ? "X" : "O";
+        statusEl.textContent = "Your move: " + turn;
+      }
+    }
+
+    const playerInfoPanel = document.getElementById("playerInfoPanel");
+    const roleText = document.getElementById("roleText");
+    const winnerText = document.getElementById("winnerText");
+
+    // определяем роль игрока (X или O)
+    function setPlayerRole(state) {
+      let role = null;
+      if (state.players.X === playerId) role = "X";
+      if (state.players.O === playerId) role = "O";
+      roleText.textContent = role ? role : "Spectator";
+      playerInfoPanel.style.display = "flex";
+    }
+
+    // обновляем информацию о победителе
+    function updateWinner(state) {
+      if (state.gameOver) {
+        if (state.winner === "Draw") {
+          winnerText.textContent = "Result: Draw";
+        } else {
+          winnerText.textContent = "Winner: " + state.winner;
+        }
+      } else {
+        winnerText.textContent = "";
+      }
+    }
+
+
+    // --- Event listeners ---
+    boardEl.addEventListener("click", e => {
+      if (e.target.classList.contains("cell")) {
+        makeMove(e.target.dataset.idx);
+      }
+    });
+
+    restartBtn.addEventListener("click", restartGame);
+
+    themeBtn.addEventListener("click", () => {
+      document.documentElement.classList.toggle("dark");
+      document.body.classList.toggle("dark");
+    });
+
+    const lobbyPanel = document.getElementById("lobbyPanel");
+    const createBtn = document.getElementById("createBtn");
+    const joinBtn = document.getElementById("joinBtn");
+    const joinInput = document.getElementById("joinInput");
+
+    async function createGame() {
+      gameId = "game-" + Math.floor(Math.random()*10000);
+      state = await apiCall({ create:true, gameId });
+      statusEl.textContent = "Game created: " + gameId + " (share this ID)";
+      joinGame(gameId);
+    }
+
+    async function joinGame(id) {
+      gameId = id;
+      state = await apiCall({ join:true, gameId, playerId });
+      statusEl.textContent = "Joined game: " + gameId;
+      lobbyPanel.style.display = "none";
+      showGameId(gameId);
+      renderBoard();
+      updateStatus();
+      setPlayerRole(state);
+      updateWinner(state);
+    }
+
+    const gameInfoPanel = document.getElementById("gameInfoPanel");
+    const gameIdText = document.getElementById("gameIdText");
+
+    function showGameId(id) {
+      gameIdText.textContent = id;
+      gameInfoPanel.style.display = "flex"; // показать плашку
+    }
+
+    // обработчики
+    createBtn.addEventListener("click", createGame);
+    joinBtn.addEventListener("click", () => {
+      const id = joinInput.value.trim();
+      if (id) joinGame(id);
+    });
+
+    // --- Init ---
+    setInterval(async () => {
+      if (gameId) {
+        state = await apiCall({ gameId });
+        renderBoard();
+        updateStatus();
+        setPlayerRole(state);
+        updateWinner(state);
+      }
+    }, 2000); // опрос каждые 2с
+    </script>
+
+</body>
+</html>
